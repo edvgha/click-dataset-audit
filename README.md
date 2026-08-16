@@ -29,7 +29,7 @@ It combines three lenses on purpose, because each one is blind somewhere:
 Uses [uv](https://docs.astral.sh/uv/) as the package manager.
 
 ```bash
-git clone https://github.com/edvgha/click-dataset-audit
+git clone https://github.com/<you>/click-dataset-audit
 cd click-dataset-audit
 uv sync                   # creates .venv from the committed uv.lock
 ```
@@ -40,7 +40,7 @@ scikit-learn, lightgbm, shap (pinned in `uv.lock` for reproducible installs).
 To use the package from another uv project:
 
 ```bash
-uv add "click-dataset-audit @ git+https://github.com/edvgha/click-dataset-audit"
+uv add "click-dataset-audit @ git+https://github.com/<you>/click-dataset-audit"
 ```
 
 ## Quickstart
@@ -77,6 +77,39 @@ uv run -m click_audit.univariate      # stage 1 demo
 uv run -m click_audit.multivariate    # stage 2 demo
 uv run -m click_audit.sufficiency     # stage 3 demo, 7 scenarios A-F
 ```
+
+## Real-world demo: UCI Bank Marketing
+
+A full audit of a real dataset -- 41,188 phone-marketing calls of a Portuguese
+bank, target = "did the client subscribe a term deposit" (a conversion,
+structurally the same problem as a click; base rate 11.3%):
+
+```bash
+uv run examples/bank_marketing.py     # downloads the data (a GitHub mirror
+                                      # of the UCI file), takes a few minutes,
+                                      # writes examples/bank_marketing_report.md
+```
+
+Worth running because the report independently rediscovers everything this
+dataset is famous for:
+
+- **`duration` dominates absurdly** (SHAP share 37.5%, permutation AUC drop
+  +0.25 -- 10x any other feature). This is the dataset's known *leakage*
+  feature: call length is only known after the call, and duration=0 implies
+  no sale. The tool doesn't know the word "leakage", but one feature dwarfing
+  everything in the role table is exactly the pattern that should stop you.
+- **Macro-indicator cluster** `{emp_var_rate, euribor3m, nr_employed}` is
+  found as one redundancy team; `nr_employed` dies after adjustment ->
+  `redundant/proxy`.
+- **Cross-type cluster** `{pdays, previous, poutcome}` -- three encodings of
+  the same fact ("was the client contacted in a previous campaign").
+- **Sentinel value caught by the range check**: `pdays` uses 999 = "never
+  contacted", so 8/10 bins of its range are empty. The right fix is a domain
+  decision (recode into a `contacted_before` flag + real days), which is why
+  the report surfaces the anomaly instead of silently patching it.
+- **`housing` and `loan` -> noise**, thin levels (`default='yes'`: 3 rows)
+  -> bucket into OTHER, and a **flat learning curve at AUC 0.947**: this
+  dataset's problems are feature hygiene, not size.
 
 ## Input contract
 
@@ -160,7 +193,8 @@ click_audit/
   sufficiency.py    # stage 3: AuditConfig + seven data-sufficiency checks
   report.py         # DatasetAudit / AuditReport: roles, verdict, suggestions
   synthetic.py      # data generators for the demo and the test scenarios
-examples/quickstart.py
+examples/quickstart.py       # synthetic pathology demo
+examples/bank_marketing.py   # real-world demo (UCI Bank Marketing)
 tests/
 pyproject.toml + uv.lock   # uv-managed project; `uv sync` reproduces the env
 ```
