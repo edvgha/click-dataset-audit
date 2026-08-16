@@ -29,7 +29,7 @@ It combines three lenses on purpose, because each one is blind somewhere:
 Uses [uv](https://docs.astral.sh/uv/) as the package manager.
 
 ```bash
-git clone https://github.com/<you>/click-dataset-audit
+git clone https://github.com/edvgha/click-dataset-audit
 cd click-dataset-audit
 uv sync                   # creates .venv from the committed uv.lock
 ```
@@ -40,7 +40,7 @@ scikit-learn, lightgbm, shap (pinned in `uv.lock` for reproducible installs).
 To use the package from another uv project:
 
 ```bash
-uv add "click-dataset-audit @ git+https://github.com/<you>/click-dataset-audit"
+uv add "click-dataset-audit @ git+https://github.com/edvgha/click-dataset-audit"
 ```
 
 ## Quickstart
